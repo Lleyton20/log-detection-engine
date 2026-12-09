@@ -1,0 +1,12 @@
+id: ssh_brute_force
+name: SSH Brute Force
+type: brute_force
+description: >-
+  A single source IP produced many failed password attempts in a short
+  window, consistent with an automated brute-force attack against SSH.
+severity: high
+mitre_id: T1110
+mitre_name: Brute Force
+params:
+  threshold: 5          # failed attempts required to alert
+  window_minutes: 5     # sliding window the attempts must fall within

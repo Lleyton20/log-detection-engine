@@ -1,0 +1,13 @@
+id: off_hours_root_login
+name: Off-Hours Root Login
+type: off_hours_root_login
+description: >-
+  The root account logged in successfully outside configured business
+  hours. Direct root logins are high-risk at any time; off-hours root
+  logins warrant immediate review.
+severity: high
+mitre_id: T1078
+mitre_name: Valid Accounts
+params:
+  start_hour: 6         # start of the allowed window (24h clock, inclusive)
+  end_hour: 22          # end of the allowed window (24h clock, exclusive)

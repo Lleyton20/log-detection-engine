@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.venv/
+venv/
+
+# Demo / run outputs
+demo/output/
+sample_auth.log
+alerts.jsonl
+report.txt
+*.log

@@ -1,0 +1,13 @@
+id: sudo_privilege_escalation
+name: Sudo Privilege Escalation to Root Shell
+type: sudo_escalation
+description: >-
+  A user used sudo to obtain an interactive root shell (or equivalent).
+  Routine sudo-to-root commands (service restarts, package management)
+  do not alert by default because they are too noisy; set
+  alert_all_sudo_to_root to true to alert on every sudo-to-root command.
+severity: high
+mitre_id: T1548.003
+mitre_name: "Abuse Elevation Control Mechanism: Sudo and Sudo Caching"
+params:
+  alert_all_sudo_to_root: false

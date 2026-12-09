@@ -1,0 +1,89 @@
+Dec  8 01:12:05 prod-web-01 sshd[1213]: Failed password for invalid user admin from 198.51.100.23 port 57809 ssh2
+Dec  8 01:12:46 prod-web-01 sshd[1226]: Failed password for invalid user oracle from 198.51.100.23 port 19241 ssh2
+Dec  8 01:13:50 prod-web-01 sshd[1238]: Failed password for invalid user test from 198.51.100.23 port 11683 ssh2
+Dec  8 01:14:48 prod-web-01 sshd[1250]: Failed password for invalid user ubuntu from 198.51.100.23 port 14754 ssh2
+Dec  8 01:15:40 prod-web-01 sshd[1253]: Failed password for jdoe from 198.51.100.23 port 40944 ssh2
+Dec  8 01:16:25 prod-web-01 sshd[1261]: Failed password for msmith from 198.51.100.23 port 11732 ssh2
+Dec  8 01:17:29 prod-web-01 sshd[1274]: Failed password for agarcia from 198.51.100.23 port 18715 ssh2
+Dec  8 01:18:39 prod-web-01 sshd[1282]: Failed password for deploy from 198.51.100.23 port 45890 ssh2
+Dec  8 02:03:11 prod-web-01 sshd[1284]: Failed password for root from 203.0.113.66 port 16034 ssh2
+Dec  8 02:03:49 prod-web-01 sshd[1286]: Failed password for root from 203.0.113.66 port 53783 ssh2
+Dec  8 02:04:11 prod-web-01 sshd[1299]: Failed password for root from 203.0.113.66 port 18570 ssh2
+Dec  8 02:04:25 prod-web-01 sshd[1306]: Failed password for root from 203.0.113.66 port 60867 ssh2
+Dec  8 02:04:55 prod-web-01 sshd[1317]: Failed password for root from 203.0.113.66 port 14958 ssh2
+Dec  8 02:05:27 prod-web-01 sshd[1333]: Failed password for root from 203.0.113.66 port 26952 ssh2
+Dec  8 02:06:07 prod-web-01 sshd[1348]: Failed password for root from 203.0.113.66 port 10387 ssh2
+Dec  8 02:06:27 prod-web-01 sshd[1353]: Failed password for root from 203.0.113.66 port 17186 ssh2
+Dec  8 02:07:02 prod-web-01 sshd[1362]: Failed password for root from 203.0.113.66 port 49980 ssh2
+Dec  8 02:07:32 prod-web-01 sshd[1376]: Failed password for root from 203.0.113.66 port 59863 ssh2
+Dec  8 02:08:02 prod-web-01 sshd[1389]: Failed password for root from 203.0.113.66 port 24747 ssh2
+Dec  8 02:08:21 prod-web-01 sshd[1394]: Failed password for root from 203.0.113.66 port 34416 ssh2
+Dec  8 02:08:48 prod-web-01 sshd[1397]: Failed password for root from 203.0.113.66 port 50554 ssh2
+Dec  8 02:09:01 prod-web-01 sshd[1401]: Failed password for root from 203.0.113.66 port 11040 ssh2
+Dec  8 02:09:33 prod-web-01 sshd[1407]: Failed password for root from 203.0.113.66 port 52933 ssh2
+Dec  8 02:10:06 prod-web-01 sshd[1421]: Failed password for root from 203.0.113.66 port 40110 ssh2
+Dec  8 02:10:20 prod-web-01 sshd[1434]: Failed password for root from 203.0.113.66 port 26033 ssh2
+Dec  8 02:10:51 prod-web-01 sshd[1449]: Failed password for root from 203.0.113.66 port 35700 ssh2
+Dec  8 03:07:44 prod-web-01 sshd[1450]: Accepted password for root from 203.0.113.66 port 45607 ssh2
+Dec  8 03:07:45 prod-web-01 sshd[1450]: pam_unix(sshd:session): session opened for user root by (uid=0)
+Dec  8 06:17:01 prod-web-01 CRON[881]: (root) CMD (run-parts /etc/cron.hourly)
+Dec  8 07:58:40 prod-web-01 sshd[1004]: Accepted password for jdoe from 10.0.0.12 port 2663 ssh2
+Dec  8 07:58:41 prod-web-01 sshd[1004]: pam_unix(sshd:session): session opened for user jdoe by (uid=0)
+Dec  8 08:02:47 prod-web-01 sshd[1013]: Accepted password for msmith from 10.0.0.14 port 17073 ssh2
+Dec  8 08:02:48 prod-web-01 sshd[1013]: pam_unix(sshd:session): session opened for user msmith by (uid=0)
+Dec  8 08:15:14 prod-web-01 sshd[1018]: Accepted password for agarcia from 192.168.1.30 port 49289 ssh2
+Dec  8 08:15:15 prod-web-01 sshd[1018]: pam_unix(sshd:session): session opened for user agarcia by (uid=0)
+Dec  8 08:31:06 prod-web-01 sshd[1021]: Accepted password for deploy from 10.0.0.20 port 39722 ssh2
+Dec  8 08:31:07 prod-web-01 sshd[1021]: pam_unix(sshd:session): session opened for user deploy by (uid=0)
+Dec  8 09:12:27 prod-web-01 sshd[1023]: Accepted password for jdoe from 10.0.0.12 port 2976 ssh2
+Dec  8 09:12:28 prod-web-01 sshd[1023]: pam_unix(sshd:session): session opened for user jdoe by (uid=0)
+Dec  8 09:14:41 prod-web-01 sshd[1030]: Failed password for msmith from 10.0.0.14 port 16271 ssh2
+Dec  8 09:15:05 prod-web-01 sshd[1047]: Accepted password for msmith from 10.0.0.14 port 40477 ssh2
+Dec  8 09:15:06 prod-web-01 sshd[1047]: pam_unix(sshd:session): session opened for user msmith by (uid=0)
+Dec  8 09:47:01 prod-web-01 sshd[1054]: Accepted password for agarcia from 192.168.1.30 port 47949 ssh2
+Dec  8 09:47:02 prod-web-01 sshd[1054]: pam_unix(sshd:session): session opened for user agarcia by (uid=0)
+Dec  8 10:05:41 prod-web-01 sshd[1068]: Accepted password for jdoe from 10.0.0.12 port 15470 ssh2
+Dec  8 10:05:42 prod-web-01 sshd[1068]: pam_unix(sshd:session): session opened for user jdoe by (uid=0)
+Dec  8 10:40:28 prod-web-01 sshd[1077]: Accepted password for msmith from 10.0.0.14 port 54070 ssh2
+Dec  8 10:40:29 prod-web-01 sshd[1077]: pam_unix(sshd:session): session opened for user msmith by (uid=0)
+Dec  8 10:43:12 prod-web-01 sudo: msmith : TTY=pts/0 ; PWD=/home/msmith ; USER=root ; COMMAND=/usr/bin/systemctl restart app
+Dec  8 10:52:55 prod-web-01 sshd[1078]: Accepted password for deploy from 10.0.0.20 port 50753 ssh2
+Dec  8 10:52:56 prod-web-01 sshd[1078]: pam_unix(sshd:session): session opened for user deploy by (uid=0)
+Dec  8 11:20:27 prod-web-01 sshd[1084]: Failed password for agarcia from 192.168.1.30 port 46777 ssh2
+Dec  8 11:20:51 prod-web-01 sshd[1098]: Accepted password for agarcia from 192.168.1.30 port 23322 ssh2
+Dec  8 11:20:52 prod-web-01 sshd[1098]: pam_unix(sshd:session): session opened for user agarcia by (uid=0)
+Dec  8 11:42:03 prod-web-01 sshd[1454]: Failed password for deploy from 192.0.2.140 port 45700 ssh2
+Dec  8 11:42:40 prod-web-01 sshd[1463]: Failed password for deploy from 192.0.2.140 port 51394 ssh2
+Dec  8 11:43:20 prod-web-01 sshd[1474]: Failed password for deploy from 192.0.2.140 port 8334 ssh2
+Dec  8 11:43:49 prod-web-01 sshd[1488]: Failed password for deploy from 192.0.2.140 port 11389 ssh2
+Dec  8 11:44:23 prod-web-01 sshd[1489]: Failed password for deploy from 192.0.2.140 port 63533 ssh2
+Dec  8 11:45:06 prod-web-01 sshd[1498]: Failed password for deploy from 192.0.2.140 port 64717 ssh2
+Dec  8 11:46:00 prod-web-01 sshd[1504]: Accepted password for deploy from 192.0.2.140 port 34295 ssh2
+Dec  8 11:46:01 prod-web-01 sshd[1504]: pam_unix(sshd:session): session opened for user deploy by (uid=0)
+Dec  8 12:05:48 prod-web-01 sshd[1114]: Accepted password for msmith from 10.0.0.14 port 7722 ssh2
+Dec  8 12:05:49 prod-web-01 sshd[1114]: pam_unix(sshd:session): session opened for user msmith by (uid=0)
+Dec  8 12:17:01 prod-web-01 CRON[881]: (root) CMD (run-parts /etc/cron.hourly)
+Dec  8 12:30:17 prod-web-01 sshd[1103]: Accepted password for jdoe from 10.0.0.12 port 15134 ssh2
+Dec  8 12:30:18 prod-web-01 sshd[1103]: pam_unix(sshd:session): session opened for user jdoe by (uid=0)
+Dec  8 13:02:05 prod-web-01 sshd[1127]: Accepted password for agarcia from 192.168.1.30 port 7362 ssh2
+Dec  8 13:02:06 prod-web-01 sshd[1127]: pam_unix(sshd:session): session opened for user agarcia by (uid=0)
+Dec  8 13:18:22 prod-web-01 sshd[1139]: Accepted password for deploy from 10.0.0.20 port 40589 ssh2
+Dec  8 13:18:23 prod-web-01 sshd[1139]: pam_unix(sshd:session): session opened for user deploy by (uid=0)
+Dec  8 13:26:31 prod-web-01 sshd[1508]: Accepted password for msmith from 203.0.113.99 port 58074 ssh2
+Dec  8 13:26:32 prod-web-01 sshd[1508]: pam_unix(sshd:session): session opened for user msmith by (uid=0)
+Dec  8 14:21:52 prod-web-01 sshd[1141]: Failed password for jdoe from 10.0.0.12 port 48847 ssh2
+Dec  8 14:22:16 prod-web-01 sshd[1156]: Accepted password for jdoe from 10.0.0.12 port 36166 ssh2
+Dec  8 14:22:17 prod-web-01 sshd[1156]: pam_unix(sshd:session): session opened for user jdoe by (uid=0)
+Dec  8 14:50:07 prod-web-01 sshd[1169]: Accepted password for agarcia from 192.168.1.30 port 6188 ssh2
+Dec  8 14:50:08 prod-web-01 sshd[1169]: pam_unix(sshd:session): session opened for user agarcia by (uid=0)
+Dec  8 15:05:35 prod-web-01 sshd[1179]: Accepted password for deploy from 10.0.0.20 port 55379 ssh2
+Dec  8 15:05:36 prod-web-01 sshd[1179]: pam_unix(sshd:session): session opened for user deploy by (uid=0)
+Dec  8 15:41:09 prod-web-01 sudo: agarcia : TTY=pts/0 ; PWD=/home/agarcia ; USER=root ; COMMAND=/bin/bash
+Dec  8 16:11:40 prod-web-01 sshd[1191]: Accepted password for jdoe from 10.0.0.12 port 38861 ssh2
+Dec  8 16:11:41 prod-web-01 sshd[1191]: pam_unix(sshd:session): session opened for user jdoe by (uid=0)
+Dec  8 16:44:12 prod-web-01 sshd[1194]: Accepted password for agarcia from 192.168.1.30 port 4027 ssh2
+Dec  8 16:44:13 prod-web-01 sshd[1194]: pam_unix(sshd:session): session opened for user agarcia by (uid=0)
+Dec  8 17:09:42 prod-web-01 sshd[1202]: Accepted password for deploy from 10.0.0.20 port 51687 ssh2
+Dec  8 17:09:43 prod-web-01 sshd[1202]: pam_unix(sshd:session): session opened for user deploy by (uid=0)
+Dec  8 17:37:18 prod-web-01 sshd[1205]: Accepted password for jdoe from 10.0.0.12 port 57078 ssh2
+Dec  8 17:37:19 prod-web-01 sshd[1205]: pam_unix(sshd:session): session opened for user jdoe by (uid=0)

@@ -1,0 +1,13 @@
+id: new_ip_login
+name: Login From New IP Address
+type: new_ip_login
+description: >-
+  A user logged in successfully from a source IP never before seen for
+  that account. The baseline is built from earlier successful logins in
+  the same log; a user needs a minimum history of prior logins before
+  this rule alerts, to reduce noise while the baseline forms.
+severity: medium
+mitre_id: T1078
+mitre_name: Valid Accounts
+params:
+  min_prior_logins: 3   # successful logins required before alerting

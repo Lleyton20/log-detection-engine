@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "log-detection-engine"
+version = "0.1.0"
+description = "A lightweight detection engine for Linux authentication logs, with YAML rules mapped to MITRE ATT&CK."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["PyYAML>=6.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+logdetect = "log_detection.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

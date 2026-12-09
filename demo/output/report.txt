@@ -1,0 +1,36 @@
+Detection Summary
+=================
+Authentication events parsed: 62
+Log time range: 2026-12-08T01:12:05 to 2026-12-08T17:37:18
+Alerts generated: 10
+
+Alerts by severity:
+  critical: 1
+  high: 8
+  medium: 1
+
+Alerts by MITRE ATT&CK technique:
+  T1078 Valid Accounts: 3
+  T1110 Brute Force: 5
+  T1110.003 Brute Force: Password Spraying: 1
+  T1548.003 Abuse Elevation Control Mechanism: Sudo and Sudo Caching: 1
+
+Alerts by rule:
+  new_ip_login: 1
+  off_hours_root_login: 1
+  password_spraying: 1
+  ssh_brute_force: 5
+  success_after_failures: 1
+  sudo_privilege_escalation: 1
+
+Alert detail:
+  [2026-12-08T01:15:40] HIGH password_spraying (T1110.003): Failed login attempts from 198.51.100.23 against 5 distinct users within 10 minutes, consistent with password spraying.
+  [2026-12-08T01:15:40] HIGH ssh_brute_force (T1110): 5 failed login attempts from 198.51.100.23 within 5 minutes (targeted users: admin, jdoe, oracle, test, ubuntu).
+  [2026-12-08T02:04:55] HIGH ssh_brute_force (T1110): 5 failed login attempts from 203.0.113.66 within 5 minutes (targeted users: root).
+  [2026-12-08T02:07:32] HIGH ssh_brute_force (T1110): 5 failed login attempts from 203.0.113.66 within 5 minutes (targeted users: root).
+  [2026-12-08T02:09:33] HIGH ssh_brute_force (T1110): 5 failed login attempts from 203.0.113.66 within 5 minutes (targeted users: root).
+  [2026-12-08T03:07:44] HIGH off_hours_root_login (T1078): Successful root login from 203.0.113.66 at 03:07, outside the configured hours 06:00-22:00.
+  [2026-12-08T11:44:23] HIGH ssh_brute_force (T1110): 5 failed login attempts from 192.0.2.140 within 5 minutes (targeted users: deploy).
+  [2026-12-08T11:46:00] CRITICAL success_after_failures (T1078): Successful login for user 'deploy' from 192.0.2.140 after 6 failed attempts within 10 minutes. The account may be compromised.
+  [2026-12-08T13:26:31] MEDIUM new_ip_login (T1078): User 'msmith' logged in from 203.0.113.99, an IP address not seen in their previous 4 successful logins.
+  [2026-12-08T15:41:09] HIGH sudo_privilege_escalation (T1548.003): User 'agarcia' used sudo to run '/bin/bash' as root (interactive shell).

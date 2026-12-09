@@ -1,0 +1,13 @@
+id: success_after_failures
+name: Successful Login After Repeated Failures
+type: success_after_failures
+description: >-
+  An account logged in successfully shortly after several failed attempts
+  from the same source IP. This may indicate a guessing or brute-force
+  attack succeeded and the account is compromised.
+severity: critical
+mitre_id: T1078
+mitre_name: Valid Accounts
+params:
+  threshold: 4          # failed attempts before the success required
+  window_minutes: 10    # failures must fall within this window before login
