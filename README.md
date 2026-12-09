@@ -1,0 +1,233 @@
+# Log Detection Engine
+
+A lightweight detection engine for Linux authentication logs, written in
+Python. It parses SSH and sudo events from syslog-style logs
+(`/var/log/auth.log`, `/var/log/secure`), evaluates them against
+YAML-defined detection rules mapped to
+[MITRE ATT&CK](https://attack.mitre.org/) techniques, and outputs alerts as
+JSON lines plus a human-readable summary report.
+
+It is a small, self-contained take on what a SIEM detection pipeline does:
+**parse → detect → alert**, with stateful rules that reason about sequences
+of events (failed logins over time, per-user IP baselines) rather than
+single lines.
+
+![Demo output](images/demo-output.png)
+
+## Quick start (the demo)
+
+```bash
+pip install -r requirements.txt
+python demo/run_demo.py
+```
+
+That single command:
+
+1. Generates a synthetic one-day `auth.log` for a fictional host
+   (`prod-web-01`) — ordinary user activity with six attacks mixed in.
+2. Parses it into structured authentication events.
+3. Runs all six detection rules and prints every alert plus a summary.
+
+Artifacts land in `demo/output/` (`sample_auth.log`, `alerts.jsonl`,
+`report.txt`). No real log file is needed to try it out.
+
+## Architecture
+
+![Architecture](images/architecture.png)
+
+```mermaid
+flowchart LR
+    GEN["Log generator<br/>(demo data)"] --> LOG["auth.log<br/>syslog events"]
+    LOG --> PARSER["Parser<br/>regex extraction"]
+    PARSER --> ENGINE["Detection Engine<br/>stateful streaming detectors"]
+    RULES["rules/*.yaml<br/>thresholds + MITRE mapping"] --> ENGINE
+    ENGINE --> JSONL["alerts.jsonl"]
+    ENGINE --> REPORT["Summary report"]
+```
+
+- **`parser.py`** — Regex-based extraction of three event types from syslog
+  lines: failed passwords, accepted passwords/publickeys, and sudo
+  invocations. Everything else (cron, session notices, …) is ignored.
+- **`rules.py`** — Loads and validates the YAML rule files. A rule carries
+  metadata (name, severity, MITRE technique) and tunable parameters
+  (thresholds, windows, hours).
+- **`detectors.py`** — One stateful detector class per rule *type*. Each
+  consumes events in timestamp order and keeps the minimal state it needs
+  (sliding time windows, per-IP counters, per-user IP baselines).
+- **`engine.py`** — Sorts events, fans them out to every detector, and
+  returns alerts in chronological order.
+- **`report.py`** — Aggregates alerts by severity, MITRE technique, and
+  rule, and renders the plain-text summary.
+- **`generator.py`** — Builds the synthetic demo log (deterministic, seeded)
+  so the whole pipeline can be exercised end to end.
+- **`cli.py`** — Command-line front end for analyzing a real log file.
+
+## Detection rules
+
+| Rule | What it detects | MITRE ATT&CK | Default trigger |
+|---|---|---|---|
+| `ssh_brute_force` | Many failed logins from one IP | T1110 Brute Force | ≥ 5 failures / 5 min from one IP |
+| `password_spraying` | One IP failing against many usernames | T1110.003 Password Spraying | ≥ 5 distinct users / 10 min from one IP |
+| `success_after_failures` | A login succeeds right after repeated failures | T1078 Valid Accounts | Success after ≥ 4 failures / 10 min from the same IP |
+| `new_ip_login` | Login from an IP never seen for that user | T1078 Valid Accounts | New source IP after ≥ 3 prior logins |
+| `off_hours_root_login` | Root login outside business hours | T1078 Valid Accounts | Root login outside 06:00–22:00 |
+| `sudo_privilege_escalation` | Sudo to an interactive root shell | T1548.003 Sudo and Sudo Caching | `sudo` running a shell (e.g. `/bin/bash`) as root |
+
+Every threshold, window, and hour range lives in the rule's YAML file under
+`rules/` — tuning a rule never requires touching code. Adding a rule of an
+existing type is a new YAML file; adding a new *kind* of detection is a new
+detector class plus one registry entry.
+
+### The demo scenario
+
+The generated log contains four benign users going about their day
+(including the occasional typo'd password and a routine
+`sudo systemctl restart`), plus:
+
+1. Password spraying from `198.51.100.23` against 8 usernames.
+2. An 18-attempt brute force against `root` from `203.0.113.66`.
+3. A successful root login from that IP at 03:07.
+4. The `deploy` account brute-forced from `192.0.2.140` — 6 failures, then
+   a success.
+5. `msmith` logging in from a never-before-seen IP.
+6. `agarcia` opening a root shell with `sudo /bin/bash`.
+
+Expected result: **10 alerts** — all six rules fire, and the benign sudo
+and typo'd passwords do not alert. (Attacker IPs use the RFC 5737
+documentation ranges `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`.)
+
+## Analyzing a real log
+
+Install the package to get the `logdetect` command:
+
+```bash
+pip install -e .
+logdetect --log /var/log/auth.log --rules rules \
+          --output alerts.jsonl --report report.txt
+```
+
+Or without installing, from the repo root:
+
+```bash
+PYTHONPATH=src python -m log_detection.cli --log /var/log/auth.log
+```
+
+Syslog timestamps carry no year, so the parser assigns one — the current
+year by default, or `--year 2025` if you are analyzing an older log.
+
+### Alert format
+
+Alerts are JSON lines — one object per alert, easy to pipe into `jq`, a
+database, or another tool:
+
+```json
+{
+  "timestamp": "2026-12-08T01:15:40",
+  "rule_id": "password_spraying",
+  "rule_name": "Password Spraying",
+  "severity": "high",
+  "mitre_technique": "T1110.003",
+  "mitre_technique_name": "Brute Force: Password Spraying",
+  "description": "Failed login attempts from 198.51.100.23 against 5 distinct users within 10 minutes, consistent with password spraying.",
+  "evidence": {
+    "source_ip": "198.51.100.23",
+    "distinct_users": ["admin", "jdoe", "oracle", "test", "ubuntu"],
+    "distinct_user_count": 5,
+    "total_attempts": 5,
+    "window_minutes": 10
+  }
+}
+```
+
+The summary report counts alerts by severity, MITRE technique, and rule,
+and lists each alert on one line.
+
+## Design decisions and tradeoffs
+
+- **YAML configures, code detects.** Thresholds, windows, severities, and
+  MITRE mappings are data (YAML), so rules can be tuned or added without
+  code changes. The detection *logic* is Python, because sliding windows
+  and per-user baselines don't express well in config alone. The rule's
+  `type` field selects the detector implementation.
+- **Streaming, stateful detectors.** Events are processed once, in order,
+  with small in-memory state — the same shape as a real detection pipeline
+  consuming a log stream. State is per-run: baselines (e.g. known IPs per
+  user) are built from the log being analyzed, not persisted.
+- **Brute-force alerts re-fire per burst.** When the threshold is hit, the
+  window resets; a continuing attack alerts again for each additional
+  threshold-sized burst instead of producing one alert per attempt or
+  silently swallowing the rest of the attack.
+- **New-IP detection has a cold start.** A user needs `min_prior_logins`
+  (default 3) successful logins before a new IP alerts. Without this, the
+  start of every log would flood alerts while baselines form. The tradeoff:
+  an attacker who is a user's *first ever* login source in the log won't
+  be flagged by this rule.
+- **Sudo rule targets shells, not all sudo.** Alerting on every
+  sudo-to-root command buries the signal under routine admin work
+  (restarts, package installs). The default fires on interactive shells
+  and shell-escape-prone commands; `alert_all_sudo_to_root: true` in the
+  YAML switches to alerting on everything.
+- **Overlapping rules are intentional.** A password spray that is fast
+  enough also trips the brute-force rule. In a real SOC these would be
+  correlated downstream; here both alerts are kept, because each carries
+  different evidence.
+- **Syslog's missing year.** Standard syslog timestamps have no year or
+  timezone. The parser takes an explicit year parameter rather than
+  guessing, and the engine works on naive local timestamps throughout.
+- **Scope kept deliberately small.** Three event types, one log format,
+  six rules, two dependencies (PyYAML; pytest for tests). No database, no
+  daemon, no ML — the point is a correct, readable core that is easy to
+  extend.
+
+## Project structure
+
+```
+.
+├── demo/
+│   ├── run_demo.py          # one-command end-to-end demo
+│   ├── render_images.py     # regenerates the README images
+│   └── output/              # demo artifacts (generated, gitignored)
+├── images/
+│   ├── demo-output.png      # rendered from real demo output
+│   └── architecture.png
+├── rules/                   # one YAML file per detection rule
+├── scripts/
+│   └── generate_logs.py     # standalone log-generator entry point
+├── src/log_detection/
+│   ├── models.py            # AuthEvent / Alert dataclasses
+│   ├── parser.py            # syslog auth log parser
+│   ├── rules.py             # YAML rule loading + validation
+│   ├── detectors.py         # the six stateful detectors
+│   ├── engine.py            # event fan-out and alert collection
+│   ├── report.py            # summary report rendering
+│   ├── generator.py         # synthetic log generator
+│   └── cli.py               # `logdetect` command
+└── tests/                   # pytest suite (51 tests)
+```
+
+## Tests
+
+```bash
+pip install -r requirements.txt
+python -m pytest
+```
+
+51 tests cover the parser (each line format, ignored lines), every
+detector (threshold, window expiry, cold start, boundary hours, alert-all
+sudo mode), rule loading/validation, the report, and an end-to-end run
+over the generated log asserting that each planted attack — and only the
+planted attacks — alerts.
+
+## Limitations / possible extensions
+
+- Only syslog-format SSH/sudo logs are parsed; journald JSON or cloud
+  audit logs (e.g. CloudTrail) would need new parsers feeding the same
+  event model.
+- Baselines don't persist across runs; a long-running deployment would
+  store per-user IP history in a small database.
+- No alert correlation/deduplication across rules, and no output
+  integrations (webhooks, email) — JSON lines are the integration point.
+
+## License
+
+MIT
