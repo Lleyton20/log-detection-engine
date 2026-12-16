@@ -1,0 +1,27 @@
+title: Off-Hours Root Login
+id: log-detection-engine-off-hours-root-login
+status: experimental
+description: The root account logged in successfully outside configured business hours.
+  Direct root logins are high-risk at any time; off-hours root logins warrant immediate
+  review.
+references:
+- https://github.com/Lleyton20/log-detection-engine
+author: Lleyton Magama
+logsource:
+  product: linux
+  service: auth
+level: high
+tags:
+- attack.t1078
+detection:
+  selection:
+    Message|contains:
+    - Accepted password for
+    - Accepted publickey for
+    user: root
+  condition: selection
+x-export-notes:
+- "Approximation: Sigma has no portable hour-of-day condition. The engine alerts on\
+  \ root logins outside 06:00\u201322:00 local time; the exported rule matches root\
+  \ logins at any hour, and the off-hours filter must be applied in the SIEM query\
+  \ or schedule."

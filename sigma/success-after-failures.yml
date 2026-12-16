@@ -1,0 +1,30 @@
+title: Successful Login After Repeated Failures
+id: log-detection-engine-success-after-failures
+status: experimental
+description: An account logged in successfully shortly after several failed attempts
+  from the same source IP. This may indicate a guessing or brute-force attack succeeded
+  and the account is compromised.
+references:
+- https://github.com/Lleyton20/log-detection-engine
+author: Lleyton Magama
+logsource:
+  product: linux
+  service: auth
+level: critical
+tags:
+- attack.t1078
+detection:
+  selection_failed:
+    Message|contains: Failed password for
+  selection_success:
+    Message|contains:
+    - Accepted password for
+    - Accepted publickey for
+  condition: selection_success and (selection_failed | count() by src_ip > 3)
+  timeframe: 10m
+x-export-notes:
+- 'Approximation: Sigma cannot express the engine''s per-IP sequence (failures first,
+  then a success from the same IP inside the window). The exported rule requires a
+  success and an over-threshold failure count from grouped source IPs in the same
+  timeframe, but does not enforce their order or that the success came from the very
+  IP that failed.'

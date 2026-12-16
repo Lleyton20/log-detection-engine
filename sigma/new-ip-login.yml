@@ -1,0 +1,28 @@
+title: Login From New IP Address
+id: log-detection-engine-new-ip-login
+status: experimental
+description: A user logged in successfully from a source IP never before seen for
+  that account. The baseline is built from earlier successful logins in the same log;
+  a user needs a minimum history of prior logins before this rule alerts, to reduce
+  noise while the baseline forms.
+references:
+- https://github.com/Lleyton20/log-detection-engine
+author: Lleyton Magama
+logsource:
+  product: linux
+  service: auth
+level: medium
+tags:
+- attack.t1078
+detection:
+  selection:
+    Message|contains:
+    - Accepted password for
+    - Accepted publickey for
+  condition: selection
+x-export-notes:
+- "Approximation: the engine's core logic \u2014 comparing the source IP against a\
+  \ per-user baseline of previously seen IPs, after at least 3 prior logins \u2014\
+  \ is state Sigma cannot express. The exported rule matches every successful login;\
+  \ baseline comparison must happen in the SIEM (lookup table of known user/IP pairs)\
+  \ before this is safe to alert on."

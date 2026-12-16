@@ -1,0 +1,35 @@
+title: Sudo Privilege Escalation to Root Shell
+id: log-detection-engine-sudo-privilege-escalation
+status: experimental
+description: A user used sudo to obtain an interactive root shell (or equivalent).
+  Routine sudo-to-root commands (service restarts, package management) do not alert
+  by default because they are too noisy; set alert_all_sudo_to_root to true to alert
+  on every sudo-to-root command.
+references:
+- https://github.com/Lleyton20/log-detection-engine
+author: Lleyton Magama
+logsource:
+  product: linux
+  service: auth
+level: high
+tags:
+- attack.t1548.003
+detection:
+  selection:
+    user: root
+    CommandLine:
+    - /bin/bash
+    - /bin/sh
+    - /bin/zsh
+    - /usr/bin/bash
+    - /usr/bin/sh
+    - bash
+    - sh
+    - su
+    - /bin/su
+    - visudo
+  condition: selection
+x-export-notes:
+- The engine also matches commands merely *ending* in /bin/bash, /bin/sh, or /bin/zsh
+  (e.g. a script path); the export lists the exact shell commands only, so a suffixed
+  path the engine would catch is not matched here.
