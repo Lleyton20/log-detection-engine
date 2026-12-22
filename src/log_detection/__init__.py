@@ -5,6 +5,7 @@ detection rules mapped to MITRE ATT&CK techniques, and emits alerts as
 JSON lines plus a human-readable summary.
 """
 
+from .correlation import Incident, correlate_alerts
 from .engine import DetectionEngine
 from .models import Alert, AuthEvent, EventType
 from .parser import parse_line, parse_log
@@ -15,7 +16,9 @@ __all__ = [
     "AuthEvent",
     "DetectionEngine",
     "EventType",
+    "Incident",
     "Rule",
+    "correlate_alerts",
     "load_rules",
     "parse_line",
     "parse_log",

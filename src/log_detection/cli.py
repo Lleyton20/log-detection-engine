@@ -14,6 +14,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
+from .correlation import correlate_alerts
 from .engine import DetectionEngine
 from .parser import parse_log
 from .report import format_report
@@ -40,6 +41,16 @@ def main(argv: list[str] | None = None) -> int:
         "(the report is always printed to stdout)",
     )
     parser.add_argument(
+        "--incidents", default=None,
+        help="Optional path for correlated incidents as JSON lines "
+        "(alerts grouped by source IP / user within the correlation "
+        "window)",
+    )
+    parser.add_argument(
+        "--correlate-window", type=float, default=60.0,
+        help="Correlation window in minutes (default: 60)",
+    )
+    parser.add_argument(
         "--year", type=int, default=date.today().year,
         help="Year to assign to syslog timestamps, which omit it "
         "(default: current year)",
@@ -61,7 +72,16 @@ def main(argv: list[str] | None = None) -> int:
         for alert in alerts:
             handle.write(json.dumps(alert.to_dict()) + "\n")
 
-    report = format_report(events, alerts)
+    if args.incidents:
+        incidents = correlate_alerts(
+            alerts, window_minutes=args.correlate_window
+        )
+        with open(args.incidents, "w", encoding="utf-8") as handle:
+            for incident in incidents:
+                handle.write(json.dumps(incident.to_dict()) + "\n")
+        print(f"Incidents written to {args.incidents}", file=sys.stderr)
+
+    report = format_report(events, alerts, window_minutes=args.correlate_window)
     print(report, end="")
     if args.report:
         Path(args.report).write_text(report, encoding="utf-8")

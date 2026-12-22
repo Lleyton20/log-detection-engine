@@ -9,6 +9,7 @@ One command, no setup beyond installing the requirements:
 Artifacts are written to demo/output/:
     sample_auth.log  - the generated log (benign activity + attacks)
     alerts.jsonl     - one JSON object per alert
+    incidents.jsonl  - alerts correlated into incidents (one per line)
     report.txt       - the human-readable summary
 """
 
@@ -21,6 +22,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
+from log_detection.correlation import correlate_alerts
 from log_detection.engine import DetectionEngine
 from log_detection.generator import generate_log
 from log_detection.parser import parse_log
@@ -81,6 +83,10 @@ def main() -> int:
     with alerts_path.open("w", encoding="utf-8") as handle:
         for alert in alerts:
             handle.write(json.dumps(alert.to_dict()) + "\n")
+    incidents_path = OUTPUT_DIR / "incidents.jsonl"
+    with incidents_path.open("w", encoding="utf-8") as handle:
+        for incident in correlate_alerts(alerts):
+            handle.write(json.dumps(incident.to_dict()) + "\n")
     print(f"{len(alerts)} alerts fired:")
     print()
     for number, alert in enumerate(alerts, start=1):
@@ -94,7 +100,8 @@ def main() -> int:
     print(report, end="")
     print()
     print(f"Artifacts: {log_path.name}, {alerts_path.name}, "
-          f"{report_path.name} in {OUTPUT_DIR.relative_to(REPO_ROOT)}/")
+          f"incidents.jsonl, {report_path.name} in "
+          f"{OUTPUT_DIR.relative_to(REPO_ROOT)}/")
     return 0
 
 

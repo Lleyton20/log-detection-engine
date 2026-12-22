@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 
+from .correlation import correlate_alerts
 from .models import Alert, AuthEvent
 
 _SEVERITY_ORDER = ("critical", "high", "medium", "low")
@@ -21,7 +22,9 @@ def summarize(alerts: list[Alert]) -> dict:
     }
 
 
-def format_report(events: list[AuthEvent], alerts: list[Alert]) -> str:
+def format_report(
+    events: list[AuthEvent], alerts: list[Alert], window_minutes: float = 60.0
+) -> str:
     """Render a plain-text summary of an analysis run."""
     lines: list[str] = []
     lines.append("Detection Summary")
@@ -59,6 +62,23 @@ def format_report(events: list[AuthEvent], alerts: list[Alert]) -> str:
             lines.append(f"  {rule_id}: {count}")
     else:
         lines.append("  (none)")
+    lines.append("")
+
+    incidents = correlate_alerts(alerts, window_minutes=window_minutes)
+    correlated = [i for i in incidents if i.is_correlated]
+    standalone = len(incidents) - len(correlated)
+    window_label = int(window_minutes) if float(window_minutes).is_integer() else window_minutes
+    lines.append("Correlated incidents (alerts grouped by source IP / user, "
+                 f"{window_label}-minute window):")
+    lines.append(f"  {len(correlated)} correlated incident(s), "
+                 f"{standalone} standalone alert(s)")
+    for incident in correlated:
+        lines.append(
+            f"  [{incident.start.isoformat()} .. {incident.end.isoformat()}] "
+            f"{incident.max_severity.upper()} {incident.key_type}="
+            f"{incident.key_value}: {len(incident.alerts)} alerts "
+            f"({', '.join(incident.rule_ids)})"
+        )
     lines.append("")
 
     lines.append("Alert detail:")

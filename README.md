@@ -62,6 +62,11 @@ flowchart LR
   so the whole pipeline can be exercised end to end.
 - **`sigma.py`** — Exports every rule to the Sigma detection format
   (see below), declaring in writing anything Sigma cannot express.
+- **`correlation.py`** — Groups alerts into incidents after detection:
+  alerts sharing a source IP (or, for local events like sudo, the acting
+  user) within a 60-minute chaining window become one incident, so an
+  analyst triages attacks, not loose alerts. No alert is dropped or
+  merged away — every alert stays in exactly one incident.
 - **`cli.py`** — Command-line front end for analyzing a real log file.
 
 ## Detection rules
@@ -97,6 +102,33 @@ The generated log contains four benign users going about their day
 Expected result: **10 alerts** — all six rules fire, and the benign sudo
 and typo'd passwords do not alert. (Attacker IPs use the RFC 5737
 documentation ranges `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`.)
+
+Correlation then groups those 10 alerts into **5 incidents**: 3
+correlated incidents (the spraying IP's 2 alerts; the `203.0.113.66`
+brute-force bursts chained into the off-hours root login — 4 alerts;
+the `deploy` brute force plus its success — 2 alerts, critical) and 2
+standalone alerts (the new-IP login and the local sudo shell). The
+summary report prints this section, and the CLI can write it out:
+
+```bash
+logdetect --log /var/log/auth.log --rules rules \
+          --output alerts.jsonl --report report.txt \
+          --incidents incidents.jsonl [--correlate-window 60]
+```
+
+```
+Correlated incidents (alerts grouped by source IP / user, 60-minute window):
+  3 correlated incident(s), 2 standalone alert(s)
+  [2026-12-08T01:15:40 .. 2026-12-08T01:15:40] HIGH source_ip=198.51.100.23: 2 alerts (password_spraying, ssh_brute_force)
+  [2026-12-08T02:04:55 .. 2026-12-08T03:07:44] HIGH source_ip=203.0.113.66: 4 alerts (off_hours_root_login, ssh_brute_force)
+  [2026-12-08T11:44:23 .. 2026-12-08T11:46:00] CRITICAL source_ip=192.0.2.140: 2 alerts (ssh_brute_force, success_after_failures)
+```
+
+Grouping is deliberately conservative: the key is the source IP when an
+alert's evidence carries one, else the acting user; an alert with
+neither is never grouped. The window chains — each alert only needs to
+land within the window of the incident's *latest* alert — so a slow,
+steady attack stays one incident instead of fragmenting.
 
 ## Sigma export
 
@@ -231,10 +263,12 @@ and lists each alert on one line.
   (restarts, package installs). The default fires on interactive shells
   and shell-escape-prone commands; `alert_all_sudo_to_root: true` in the
   YAML switches to alerting on everything.
-- **Overlapping rules are intentional.** A password spray that is fast
-  enough also trips the brute-force rule. In a real SOC these would be
-  correlated downstream; here both alerts are kept, because each carries
-  different evidence.
+- **Overlapping rules are intentional — correlation is a separate
+  step.** A password spray that is fast enough also trips the
+  brute-force rule. Both alerts are kept, because each carries
+  different evidence; `correlation.py` then groups them into one
+  incident for triage without deleting either alert, so alert counts
+  and incident counts always reconcile.
 - **Syslog's missing year.** Standard syslog timestamps have no year or
   timezone. The parser takes an explicit year parameter rather than
   guessing, and the engine works on naive local timestamps throughout.
@@ -273,8 +307,9 @@ and lists each alert on one line.
 │   ├── report.py            # summary report rendering
 │   ├── generator.py         # synthetic log generator
 │   ├── sigma.py             # Sigma-format export with fidelity notes
+│   ├── correlation.py       # alert → incident grouping for triage
 │   └── cli.py               # `logdetect` command
-└── tests/                   # pytest suite (63 tests)
+└── tests/                   # pytest suite (74 tests)
 ```
 
 ## Tests
@@ -284,13 +319,16 @@ pip install -r requirements.txt
 python -m pytest
 ```
 
-63 tests cover the parser (each line format, ignored lines), every
+74 tests cover the parser (each line format, ignored lines), every
 detector (threshold, window expiry, cold start, boundary hours, alert-all
 sudo mode), rule loading/validation, the report, the Sigma export (exact
 threshold mapping, declared approximations for the stateful rules,
 refusal of unknown rule types, valid YAML for all six shipped rules),
-and an end-to-end run over the generated log asserting that each planted
-attack — and only the planted attacks — alerts.
+alert correlation (key choice, window chaining, gap splitting, no-key
+alerts never grouped, every alert in exactly one incident, and the demo
+log's measured 10 alerts → 5 incidents), and an end-to-end run over the
+generated log asserting that each planted attack — and only the planted
+attacks — alerts.
 
 ## Limitations / possible extensions
 
@@ -299,8 +337,11 @@ attack — and only the planted attacks — alerts.
   event model.
 - Baselines don't persist across runs; a long-running deployment would
   store per-user IP history in a small database.
-- No alert correlation/deduplication across rules, and no output
-  integrations (webhooks, email) — JSON lines are the integration point.
+- Correlation groups by one key (source IP, else user) and one time
+  window only — it does not link incidents to each other (e.g. the same
+  attacker returning from a second IP), and there is no deduplication
+  of repeated alerts. No output integrations (webhooks, email) — JSON
+  lines are the integration point.
 - The Sigma exports are approximations for the stateful rules, as
   documented above and in each exported file; they are a starting point
   for a SIEM deployment, not drop-in production detections.

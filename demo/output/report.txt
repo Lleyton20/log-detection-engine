@@ -23,6 +23,12 @@ Alerts by rule:
   success_after_failures: 1
   sudo_privilege_escalation: 1
 
+Correlated incidents (alerts grouped by source IP / user, 60-minute window):
+  3 correlated incident(s), 2 standalone alert(s)
+  [2026-12-08T01:15:40 .. 2026-12-08T01:15:40] HIGH source_ip=198.51.100.23: 2 alerts (password_spraying, ssh_brute_force)
+  [2026-12-08T02:04:55 .. 2026-12-08T03:07:44] HIGH source_ip=203.0.113.66: 4 alerts (off_hours_root_login, ssh_brute_force)
+  [2026-12-08T11:44:23 .. 2026-12-08T11:46:00] CRITICAL source_ip=192.0.2.140: 2 alerts (ssh_brute_force, success_after_failures)
+
 Alert detail:
   [2026-12-08T01:15:40] HIGH password_spraying (T1110.003): Failed login attempts from 198.51.100.23 against 5 distinct users within 10 minutes, consistent with password spraying.
   [2026-12-08T01:15:40] HIGH ssh_brute_force (T1110): 5 failed login attempts from 198.51.100.23 within 5 minutes (targeted users: admin, jdoe, oracle, test, ubuntu).
