@@ -66,7 +66,10 @@ flowchart LR
   alerts sharing a source IP (or, for local events like sudo, the acting
   user) within a 60-minute chaining window become one incident, so an
   analyst triages attacks, not loose alerts. No alert is dropped or
-  merged away — every alert stays in exactly one incident.
+  merged away — every alert stays in exactly one incident. A second
+  step, `link_incidents`, links incidents that share a targeted user
+  within 24 hours — the same account attacked from a second IP —
+  without merging them.
 - **`cli.py`** — Command-line front end for analyzing a real log file.
 
 ## Detection rules
@@ -129,6 +132,29 @@ alert's evidence carries one, else the acting user; an alert with
 neither is never grouped. The window chains — each alert only needs to
 land within the window of the incident's *latest* alert — so a slow,
 steady attack stays one incident instead of fragmenting.
+
+### Cross-incident linking
+
+Correlation cannot see an attacker who returns from a second IP:
+each IP becomes its own incident. `link_incidents` closes that gap
+without merging anything: two incidents that share a targeted or
+acting user and whose time ranges fall within a link window
+(default 24 hours) are recorded as a linked group, with the shared
+users named as the reason. Linking is transitive (A–B and B–C form
+one group), and incidents sharing no user are never linked, however
+close in time. The report prints a "Linked incident groups" section
+and the CLI can write the groups out:
+
+```bash
+logdetect --log /var/log/auth.log --rules rules \
+          --output alerts.jsonl --links links.jsonl [--link-window 1440]
+```
+
+On the seeded demo the honest result is **0 linked groups** — no two
+demo incidents share a user, so the linker correctly finds nothing
+rather than inventing a relationship. The behaviour is proven on
+hand-built fixtures in the test suite (same user from two IPs links;
+different users do not; a gap beyond the window does not).
 
 ## Sigma export
 
@@ -309,7 +335,7 @@ and lists each alert on one line.
 │   ├── sigma.py             # Sigma-format export with fidelity notes
 │   ├── correlation.py       # alert → incident grouping for triage
 │   └── cli.py               # `logdetect` command
-└── tests/                   # pytest suite (74 tests)
+└── tests/                   # pytest suite (79 tests)
 ```
 
 ## Tests
@@ -319,14 +345,17 @@ pip install -r requirements.txt
 python -m pytest
 ```
 
-74 tests cover the parser (each line format, ignored lines), every
+79 tests cover the parser (each line format, ignored lines), every
 detector (threshold, window expiry, cold start, boundary hours, alert-all
 sudo mode), rule loading/validation, the report, the Sigma export (exact
 threshold mapping, declared approximations for the stateful rules,
 refusal of unknown rule types, valid YAML for all six shipped rules),
 alert correlation (key choice, window chaining, gap splitting, no-key
 alerts never grouped, every alert in exactly one incident, and the demo
-log's measured 10 alerts → 5 incidents), and an end-to-end run over the
+log's measured 10 alerts → 5 incidents), cross-incident linking
+(shared user from two IPs links, different users and out-of-window
+gaps do not, linking is transitive and never merges incidents, and
+the demo log honestly yields 0 linked groups), and an end-to-end run over the
 generated log asserting that each planted attack — and only the planted
 attacks — alerts.
 
@@ -338,10 +367,12 @@ attacks — alerts.
 - Baselines don't persist across runs; a long-running deployment would
   store per-user IP history in a small database.
 - Correlation groups by one key (source IP, else user) and one time
-  window only — it does not link incidents to each other (e.g. the same
-  attacker returning from a second IP), and there is no deduplication
-  of repeated alerts. No output integrations (webhooks, email) — JSON
-  lines are the integration point.
+  window only. Cross-incident linking connects incidents sharing a
+  user within 24 hours, but a shared user is the only link signal —
+  it cannot prove two incidents are the same attacker (a popular
+  target account links unrelated attacks against it), and there is
+  no deduplication of repeated alerts. No output integrations
+  (webhooks, email) — JSON lines are the integration point.
 - The Sigma exports are approximations for the stateful rules, as
   documented above and in each exported file; they are a starting point
   for a SIEM deployment, not drop-in production detections.

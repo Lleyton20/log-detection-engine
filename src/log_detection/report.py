@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 
-from .correlation import correlate_alerts
+from .correlation import correlate_alerts, link_incidents
 from .models import Alert, AuthEvent
 
 _SEVERITY_ORDER = ("critical", "high", "medium", "low")
@@ -23,7 +23,10 @@ def summarize(alerts: list[Alert]) -> dict:
 
 
 def format_report(
-    events: list[AuthEvent], alerts: list[Alert], window_minutes: float = 60.0
+    events: list[AuthEvent],
+    alerts: list[Alert],
+    window_minutes: float = 60.0,
+    link_window_minutes: float = 1440.0,
 ) -> str:
     """Render a plain-text summary of an analysis run."""
     lines: list[str] = []
@@ -78,6 +81,29 @@ def format_report(
             f"{incident.max_severity.upper()} {incident.key_type}="
             f"{incident.key_value}: {len(incident.alerts)} alerts "
             f"({', '.join(incident.rule_ids)})"
+        )
+    lines.append("")
+
+    groups = link_incidents(incidents, link_window_minutes=link_window_minutes)
+    link_label = (
+        int(link_window_minutes)
+        if float(link_window_minutes).is_integer()
+        else link_window_minutes
+    )
+    lines.append(
+        "Linked incident groups (incidents sharing a user, "
+        f"{link_label}-minute link window):"
+    )
+    lines.append(f"  {len(groups)} linked group(s)")
+    for group in groups:
+        keys = ", ".join(
+            f"{i.key_type}={i.key_value}" for i in group.incidents
+        )
+        lines.append(
+            f"  [{group.start.isoformat()} .. {group.end.isoformat()}] "
+            f"{group.max_severity.upper()} shared user(s): "
+            f"{', '.join(group.shared_users)} — {len(group.incidents)} "
+            f"incidents ({keys}), {group.alert_count} alerts"
         )
     lines.append("")
 

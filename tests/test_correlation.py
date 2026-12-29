@@ -162,3 +162,82 @@ def test_demo_log_correlation_reconciles():
         "ssh_brute_force", "success_after_failures",
     ]
     assert deploy[0].max_severity == "critical"
+
+
+def test_link_same_user_from_two_ips_within_window():
+    from log_detection.correlation import link_incidents
+
+    alerts = [
+        make_alert(minutes=0, ip="203.0.113.66", user="root"),
+        make_alert(minutes=30, ip="198.51.100.23", user="root"),
+    ]
+    incidents = correlate_alerts(alerts)
+    assert len(incidents) == 2
+    groups = link_incidents(incidents)
+    assert len(groups) == 1
+    group = groups[0]
+    assert group.shared_users == ["root"]
+    assert group.alert_count == 2
+    assert len(group.incidents) == 2
+    payload = group.to_dict()
+    assert payload["incident_count"] == 2
+    assert payload["shared_users"] == ["root"]
+    assert {k["key_value"] for k in payload["incident_keys"]} == {
+        "203.0.113.66",
+        "198.51.100.23",
+    }
+
+
+def test_link_requires_a_shared_user():
+    from log_detection.correlation import link_incidents
+
+    alerts = [
+        make_alert(minutes=0, ip="203.0.113.66", user="root"),
+        make_alert(minutes=5, ip="198.51.100.23", user="deploy"),
+    ]
+    groups = link_incidents(correlate_alerts(alerts))
+    assert groups == []
+
+
+def test_link_window_gap_is_refused_and_negative_window_rejected():
+    from log_detection.correlation import link_incidents
+
+    alerts = [
+        make_alert(minutes=0, ip="203.0.113.66", user="root"),
+        make_alert(minutes=60 * 25, ip="198.51.100.23", user="root"),
+    ]
+    incidents = correlate_alerts(alerts)
+    assert link_incidents(incidents) == []
+    assert len(link_incidents(incidents, link_window_minutes=60 * 26)) == 1
+    with pytest.raises(ValueError):
+        link_incidents(incidents, link_window_minutes=-1)
+
+
+def test_linking_is_transitive_and_never_merges_incidents():
+    from log_detection.correlation import link_incidents
+
+    alerts = [
+        make_alert(minutes=0, ip="203.0.113.1", user="root"),
+        make_alert(minutes=10, ip="203.0.113.2",
+                   evidence={"targeted_users": ["root", "deploy"]}),
+        make_alert(minutes=20, ip="203.0.113.3", user="deploy"),
+    ]
+    incidents = correlate_alerts(alerts)
+    groups = link_incidents(incidents)
+    assert len(groups) == 1
+    assert len(groups[0].incidents) == 3
+    assert groups[0].shared_users == ["deploy", "root"]
+    # Linking records a relationship only: incidents stay distinct and
+    # every alert is still accounted for exactly once across incidents.
+    assert sum(len(i.alerts) for i in incidents) == len(alerts)
+
+
+def test_demo_log_has_no_linked_groups():
+    # Honest demo result: no two demo incidents share a user, so the
+    # linker correctly finds nothing rather than inventing a link.
+    from log_detection.correlation import link_incidents
+
+    lines = generate_log(year=2026, seed=42)
+    events = parse_log(lines, year=2026)
+    alerts = DetectionEngine(load_rules(RULES_DIR)).run(events)
+    assert link_incidents(correlate_alerts(alerts)) == []

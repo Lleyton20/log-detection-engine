@@ -20,6 +20,15 @@ This module performs that grouping after detection:
 Correlation never drops or merges alerts themselves: every alert stays
 in the alert list and in exactly one incident, so counts reconcile.
 An incident is only called *correlated* when it holds 2+ alerts.
+
+Cross-incident linking is a second, separate step: two incidents that
+share a targeted or acting user and fall within a link window (default
+24 hours, measured between the incidents' time ranges) are *linked*
+into a group — the shape of one attacker returning from a second IP
+against the same account. Linking never merges incidents either; a
+group only records that its incidents look related, and why (the
+shared users). Incidents sharing no user are never linked, however
+close in time they are.
 """
 
 from __future__ import annotations
@@ -145,3 +154,109 @@ def correlate_alerts(
 
     incidents.sort(key=lambda i: i.start)
     return incidents
+
+
+@dataclass
+class LinkedGroup:
+    """Incidents linked by a shared user within the link window."""
+
+    incidents: list[Incident] = field(default_factory=list)
+    shared_users: list[str] = field(default_factory=list)
+
+    @property
+    def start(self) -> datetime:
+        return min(i.start for i in self.incidents)
+
+    @property
+    def end(self) -> datetime:
+        return max(i.end for i in self.incidents)
+
+    @property
+    def alert_count(self) -> int:
+        return sum(len(i.alerts) for i in self.incidents)
+
+    @property
+    def max_severity(self) -> str:
+        return min(
+            (i.max_severity for i in self.incidents),
+            key=lambda s: _SEVERITY_RANK.get(s, len(_SEVERITY_RANK)),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "start": self.start.isoformat(),
+            "end": self.end.isoformat(),
+            "incident_count": len(self.incidents),
+            "alert_count": self.alert_count,
+            "max_severity": self.max_severity,
+            "shared_users": self.shared_users,
+            "incident_keys": [
+                {"key_type": i.key_type, "key_value": i.key_value}
+                for i in self.incidents
+            ],
+            "incidents": [i.to_dict() for i in self.incidents],
+        }
+
+
+def _gap_minutes(a: Incident, b: Incident) -> float:
+    """Minutes between two incidents' ranges (0 when they overlap)."""
+    if a.end < b.start:
+        return (b.start - a.end).total_seconds() / 60.0
+    if b.end < a.start:
+        return (a.start - b.end).total_seconds() / 60.0
+    return 0.0
+
+
+def link_incidents(
+    incidents: list[Incident], link_window_minutes: float = 1440.0
+) -> list[LinkedGroup]:
+    """Link incidents sharing a user within ``link_window_minutes``.
+
+    Union-find over pairwise shared-user edges; linking is transitive
+    (A–B and B–C put A, B, C in one group even if A and C share no user
+    directly). Returns only groups of 2+ incidents, ordered by start.
+    Incidents themselves are returned unchanged inside the groups.
+    """
+    if link_window_minutes < 0:
+        raise ValueError("link_window_minutes must be >= 0")
+    ordered = sorted(incidents, key=lambda i: i.start)
+    parent = list(range(len(ordered)))
+
+    def find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    shared: dict[int, set[str]] = {i: set() for i in range(len(ordered))}
+    for i in range(len(ordered)):
+        for j in range(i + 1, len(ordered)):
+            common = set(ordered[i].users) & set(ordered[j].users)
+            if not common:
+                continue
+            if _gap_minutes(ordered[i], ordered[j]) > link_window_minutes:
+                continue
+            ri, rj = find(i), find(j)
+            if ri != rj:
+                parent[rj] = ri
+            shared[i].update(common)
+            shared[j].update(common)
+
+    by_root: dict[int, list[int]] = {}
+    for idx in range(len(ordered)):
+        by_root.setdefault(find(idx), []).append(idx)
+    groups: list[LinkedGroup] = []
+    for members in by_root.values():
+        if len(members) < 2:
+            continue
+        users: set[str] = set()
+        for idx in members:
+            users.update(shared[idx])
+        groups.append(
+            LinkedGroup(
+                incidents=[ordered[idx] for idx in members],
+                shared_users=sorted(users),
+            )
+        )
+    groups.sort(key=lambda g: g.start)
+    return groups

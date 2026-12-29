@@ -14,7 +14,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from .correlation import correlate_alerts
+from .correlation import correlate_alerts, link_incidents
 from .engine import DetectionEngine
 from .parser import parse_log
 from .report import format_report
@@ -51,6 +51,15 @@ def main(argv: list[str] | None = None) -> int:
         help="Correlation window in minutes (default: 60)",
     )
     parser.add_argument(
+        "--links", default=None,
+        help="Optional path for linked incident groups as JSON lines "
+        "(incidents sharing a user within the link window)",
+    )
+    parser.add_argument(
+        "--link-window", type=float, default=1440.0,
+        help="Cross-incident link window in minutes (default: 1440 = 24h)",
+    )
+    parser.add_argument(
         "--year", type=int, default=date.today().year,
         help="Year to assign to syslog timestamps, which omit it "
         "(default: current year)",
@@ -81,7 +90,22 @@ def main(argv: list[str] | None = None) -> int:
                 handle.write(json.dumps(incident.to_dict()) + "\n")
         print(f"Incidents written to {args.incidents}", file=sys.stderr)
 
-    report = format_report(events, alerts, window_minutes=args.correlate_window)
+    if args.links:
+        groups = link_incidents(
+            correlate_alerts(alerts, window_minutes=args.correlate_window),
+            link_window_minutes=args.link_window,
+        )
+        with open(args.links, "w", encoding="utf-8") as handle:
+            for group in groups:
+                handle.write(json.dumps(group.to_dict()) + "\n")
+        print(f"Linked groups written to {args.links}", file=sys.stderr)
+
+    report = format_report(
+        events,
+        alerts,
+        window_minutes=args.correlate_window,
+        link_window_minutes=args.link_window,
+    )
     print(report, end="")
     if args.report:
         Path(args.report).write_text(report, encoding="utf-8")
